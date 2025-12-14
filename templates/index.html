@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio Risk & Correlation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#0d1117',
+                        card: '#161b22',
+                        border: '#30363d',
+                        primary: '#238636',
+                        'primary-hover': '#2ea043',
+                        text: '#f0f6fc',
+                        'text-secondary': '#8b949e',
+                        accent: '#1f6feb',
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    animation: {
+                        'spin-slow': 'spin 1s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .mesh-gradient {
+                background: 
+                    radial-gradient(circle at 10% 20%, rgba(205, 231, 210, 0.15) 0%, transparent 40%),
+                    radial-gradient(circle at 90% 80%, rgba(31, 111, 235, 0.15) 0%, transparent 40%);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-bg text-text font-sans min-h-screen overflow-x-hidden selection:bg-primary selection:text-white">
+
+    <!-- Background -->
+    <div class="fixed inset-0 w-full h-full -z-10 mesh-gradient blur-[60px]"></div>
+
+    <div class="max-w-7xl mx-auto px-5 py-10">
+        <header class="text-center mb-14">
+            <h1 class="text-5xl font-semibold -tracking-wide mb-2">
+                Fin
+                <span
+                    class="bg-gradient-to-br from-gray-400 to-blue-500 bg-clip-text text-transparent">Sense</span>
+            </h1>
+            <p class="text-text-secondary text-lg text-white">Analise correlação, calcule risco, e otimize com base no Índice de Sharpe.
+            </p>
+        </header>
+
+        <main>
+            <!-- Input Section -->
+            <section class="bg-card border border-border rounded-2xl p-8 shadow-xl backdrop-blur-md mb-8">
+                <h2 class="text-2xl font-normal border-b border-border pb-4 mb-5">Ativos &
+                    Pesos
+                </h2>
+                <div id="assets-list" class="space-y-4 mb-4">
+                    <!-- Dynamic Rows go here -->
+                </div>
+
+                <!-- Market Settings -->
+                <div class="mb-6 flex items-center justify-between bg-white/5 p-3 rounded-lg border border-border">
+                    <span class="text-sm text-text-secondary">Qual mercado você está analisando? (Taxa Livre de Risco)</span>
+                    <div class="flex gap-2">
+                        <button id="market-us"
+                            class="px-4 py-2 rounded-lg border border-border text-sm font-medium transition-colors hover:bg-white/5 data-[active=true]:bg-primary data-[active=true]:text-white data-[active=true]:border-primary"
+                            data-active="true">
+                            EUA (4.0%)
+                        </button>
+                        <button id="market-br"
+                            class="px-4 py-2 rounded-lg border border-border text-sm font-medium transition-colors hover:bg-white/5 data-[active=true]:bg-primary data-[active=true]:text-white data-[active=true]:border-primary"
+                            data-active="false">
+                            Brasil (15.00%)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Add Button -->
+                <button id="add-asset-btn"
+                    class="w-full py-2.5 rounded-lg border border-dashed border-border text-text-secondary hover:text-text hover:border-text-secondary transition-colors duration-200">
+                    + Adicionar Ativo
+                </button>
+
+                <div class="mt-8 flex gap-4">
+                    <button id="analyze-btn"
+                        class="flex-1 bg-primary hover:bg-primary-hover text-white py-3.5 rounded-lg font-semibold transition-all duration-200 hover:-translate-y-0.5">
+                        Analisar Portfólio
+                    </button>
+                    <button id="optimize-btn"
+                        class="flex-1 bg-accent hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-border text-white py-3.5 rounded-lg font-semibold transition-all duration-200 hover:-translate-y-0.5"
+                        disabled>
+                        Otimizar Pesos
+                    </button>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <div id="results-area"
+                class="grid grid-cols-1 md:grid-cols-2 gap-8 transition-opacity duration-500 hidden opacity-0">
+                <!-- Metrics -->
+                <section class="bg-card border border-border rounded-2xl p-8 shadow-xl backdrop-blur-md h-full">
+                    <h3 class="text-xl font-normal border-b border-border pb-4 mb-5">
+                        Métricas de Performance</h3>
+                    <div class="flex justify-between text-center">
+                        <div class="flex-1">
+                            <span class="block text-text-secondary text-sm mb-1">Retorno Anual</span>
+                            <span class="block text-2xl font-semibold" id="metric-return">--</span>
+                        </div>
+                        <div class="flex-1">
+                            <span class="block text-text-secondary text-sm mb-1">Volatilidade (Risco)</span>
+                            <span class="block text-2xl font-semibold" id="metric-volatility">--</span>
+                        </div>
+                        <div class="flex-1">
+                            <span class="block text-text-secondary text-sm mb-1">Índice de Sharpe</span>
+                            <span class="block text-2xl font-semibold" id="metric-sharpe">--</span>
+                        </div>
+                </section>
+
+                <!-- Optimization Results -->
+                <section
+                    class="bg-card border border-border rounded-2xl p-8 shadow-xl backdrop-blur-md hidden md:col-span-2"
+                    id="optimization-results">
+                    <h3 class="text-xl font-normal border-b border-border pb-4 mb-5">Sugestão de Otimização (Max Sharpe)
+                    </h3>
+
+                    <!-- Optimization Metrics -->
+                    <div class="flex justify-between text-center mb-6 bg-white/5 p-4 rounded-xl border border-border">
+                        <div class="flex-1">
+                            <span class="block text-text-secondary text-sm mb-1">Retorno Esperado</span>
+                            <span class="block text-xl font-semibold text-primary" id="opt-return">--</span>
+                        </div>
+                        <div class="flex-1">
+                            <span class="block text-text-secondary text-sm mb-1">Volatilidade Esperada</span>
+                            <span class="block text-xl font-semibold text-accent" id="opt-volatility">--</span>
+                        </div>
+                        <div class="flex-1">
+                            <span class="block text-text-secondary text-sm mb-1">Índice de Sharpe</span>
+                            <span class="block text-xl font-semibold text-white" id="opt-sharpe">--</span>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table id="optimization-table" class="w-full text-left border-collapse">
+                            <thead>
+                                <tr>
+                                    <th
+                                        class="p-3 border-b border-border text-text-secondary text-xs uppercase tracking-wider">
+                                        Ativo</th>
+                                    <th
+                                        class="p-3 border-b border-border text-text-secondary text-xs uppercase tracking-wider">
+                                        Peso Atual</th>
+                                    <th
+                                        class="p-3 border-b border-border text-text-secondary text-xs uppercase tracking-wider">
+                                        Peso Ideal</th>
+                                    <th
+                                        class="p-3 border-b border-border text-text-secondary text-xs uppercase tracking-wider">
+                                        Mudança</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Dynamic Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Comparison Chart -->
+                <section
+                    class="bg-card border border-border rounded-2xl p-8 shadow-xl backdrop-blur-md hidden md:col-span-2"
+                    id="comparison-chart-section">
+                    <h3 class="text-xl font-normal border-b border-border pb-4 mb-5">Comparação de Performance (Retorno
+                        Acumulado)
+                    </h3>
+                    <div class="w-full h-[400px]">
+                        <canvas id="comparisonChart"></canvas>
+                    </div>
+                </section>
+            </div>
+    </div>
+
+    <!-- Loader -->
+    <div id="loading-overlay"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-bg/80 backdrop-blur-sm hidden">
+        <div class="w-10 h-10 border-4 border-border border-t-primary rounded-full animate-spin">
+        </div>
+    </div>
+
+    <script src="/static/script.js?v=5"></script>
+</body>
+
+</html>
